@@ -207,3 +207,27 @@ insignificant on collapsing sample sizes).
 bot and this one — landed on the same shape: *the signal is real and the cost
 is several times larger than the signal.* Cost per round trip, not signal
 discovery, is the binding constraint on this whole enterprise.
+
+---
+
+## `ezalgo/` and `gold/` — the EzAlgo indicator tests
+
+Tests of the third-party EzAlgo TradingView indicator (`tradingview/ezalgo_cleaned.pine`),
+whose Buy/Sell signal is a Supertrend (ATR 11 x 2, on close). `ezalgo/common.py` is a
+line-for-line port of the Pine Supertrend.
+
+```
+python lab/ezalgo/run_nse.py            # NSE 5m intraday + daily vs buy-and-hold
+python lab/ezalgo/run_walkforward.py    # 160 settings x 4 timeframes, train/test split
+python lab/ezalgo/run_exit_ladders.py   # 10 multi-level TP/SL exit ladders
+python lab/gold/dukascopy.py            # spot XAUUSD hourly data (slow: rate-limited)
+python lab/gold/run_stage1.py           # docs/GOLD_TEST_PLAN.md Stage 1
+```
+
+Results: no edge on NSE (gross 0.0 bp/trade on 5m, about -10 bp net); no setting robust
+out of sample; no exit ladder rescues it; on 5 years of gold it fails every pre-registered
+rule (long+short -7% / +24% / -14% on 1h / 4h / daily vs +137% buy-and-hold).
+
+These scripts were recreated on 27 Nov 2026 after the originals were lost with a temporary
+workspace. The NSE scripts were re-run on fresh data and reproduced the conclusions; the
+gold scripts were checked end to end on synthetic data.

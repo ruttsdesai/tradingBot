@@ -60,3 +60,7 @@ lab/results/
 
 # Cross-sectional universe cache (re-fetchable; ~40 tickers x 2 intervals)
 data/xsec_cache/
+
+# EzAlgo / gold lab caches (re-fetchable)
+data/ezalgo_cache/
+data/gold_cache/
