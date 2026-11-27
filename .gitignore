@@ -64,3 +64,6 @@ data/xsec_cache/
 # EzAlgo / gold lab caches (re-fetchable)
 data/ezalgo_cache/
 data/gold_cache/
+
+# Generated downloads for the user (PDF guide, code zip)
+downloads/
