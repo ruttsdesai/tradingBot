@@ -209,3 +209,15 @@ result on real data existed** (mechanics only; no pass rule changed):
   volatility the 25-pip ($2.50) stop cap skipped every trigger, and most zones
   were first touched outside the windows. The real test may therefore produce
   fewer than 100 trades, which the plan already defines as inconclusive.
+
+---
+
+## Stage 1 RESULT — 26 Dec 2026: PASSED
+
+The Python port (`lab/topg/structure.py`) was run on the last 500 five-minute
+XAUUSD candles to the Christmas Eve close (23–24 Dec 2026, Dukascopy data),
+matching the indicator's `calc_bars_count=500`. Its zone list
+(`lab/topg/compare_levels.py --tf 5min`) was compared by Rutt against the RM's
+Jadu Tona indicator on TradingView (OANDA:XAUUSD, 5m): **zones match**. Also
+hand-traced on a constructed price path, and run on 100,000 synthetic candles
+with no invalid zones. Next: Stage 2, which needs ~5 years of 1-minute data.
