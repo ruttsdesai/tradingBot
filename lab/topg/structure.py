@@ -208,7 +208,7 @@ class StructureEngine:
             elif i > lv.born and h >= lv.bot and l <= lv.top:
                 lv.active = False; lv.right = i; lv.end_reason = "tap"; lv.close_window(i)
 
-    def delete_latest_tjl1(self, left: int) -> None:
+    def delete_latest_tjl1(self, left: int, i: int) -> None:
         for lv in reversed(self.levels):
             if not lv.deleted and lv.active and lv.kind == 1 and lv.left == left:
                 lv.deleted = True; lv.active = False; lv.end_reason = "deleted"; lv.close_window(i)
@@ -284,7 +284,7 @@ class StructureEngine:
             dual = self.lastChochSide == -1 and not self.issOrTjlSinceChoch
             self.events.append(Event(i, "CHOCH", -1, dual))
             if self.tjl1Set:
-                self.delete_latest_tjl1(self.tjl1.bar)
+                self.delete_latest_tjl1(self.tjl1.bar, i)
             if dual:
                 self.promote(self.lastQmlLeft, i, -1)
                 self.add_level(self.runHigh.bar, True, "D-CHOCH DT", 5, i, -1)
@@ -306,7 +306,7 @@ class StructureEngine:
             dual = self.lastChochSide == 1 and not self.issOrTjlSinceChoch
             self.events.append(Event(i, "CHOCH", 1, dual))
             if self.tjl1Set:
-                self.delete_latest_tjl1(self.tjl1.bar)
+                self.delete_latest_tjl1(self.tjl1.bar, i)
             if dual:
                 self.promote(self.lastQmlLeft, i, 1)
                 self.add_level(self.runLow.bar, False, "D-CHOCH DB", 6, i, 1)
