@@ -1,6 +1,6 @@
 # TOPG Trading Bot — Strategy Spec (DRAFT for review)
 
-**Status:** draft, 26 Dec 2026. Extracted from the three TOPG course transcripts
+**Status:** rules agreed 26 Dec 2026 (sections 4, 6, 7 decided by Rutt; see *Decisions*). Originally drafted 26 Dec 2026. Extracted from the three TOPG course transcripts
 (`TOPG_Course_2025`, `TOPG_2026`, `TOPG_2026_updated`) and the RM's Jadu Tona
 indicator (`tradingview/rm_jadu_tona.pine`). **Nothing here is approved yet.**
 Rules marked **[CONFIRM]** are my reading of a discretionary judgement and need
@@ -56,9 +56,9 @@ play?" *2026u, 1:00:04*). Then one of:
    in the trade's direction while price is in the zone. The course also accepts a
    5-wave CHOCH (enter at levels 3–4 instead of waiting for the full CHOCH) and
    candle patterns (morning star + bullish engulfing) (*2025, 34:38–37:38*).
-   **Bot rule (proposed):** run the indicator's own CHOCH logic on 1-minute bars;
-   enter on the first CHOCH in the trade direction while price is inside the zone.
-   **[CONFIRM: is the 1m CHOCH alone enough, or must a candle pattern also appear?]**
+   **DECIDED:** the indicator's own CHOCH logic, run on 1-minute bars, is the whole
+   trigger. No candle pattern is required (the course treats patterns as
+   alternatives, not add-ons, and "morning star" has no single coded definition).
 2. **Direct entry (no confirmation)** only if **all** hold (*2026u, ~59:00–1:03:00*):
    - the level is **A+**;
    - the zone is small enough for a **20–30 pip** stop (an M15 A+ zone of ~20 pips is the example);
@@ -85,15 +85,20 @@ play?" *2026u, 1:00:04*). Then one of:
 - **Risk-free management** (*2025, risk-free section*): at **+1R** (profit = stop
   distance), close **50%** and the rest can no longer lose. Alternative given:
   at +50 pips book 70%, at +80 book 90%, leave 10% with stop at breakeven.
-- **Bot rule (proposed):** TP = nearest opposing level, capped at 100 pips for 15m
-  levels; close 50% at +1R and move the stop to breakeven.
-  **[CONFIRM which management variant]**
+- **DECIDED — the course's own "risk-free" method:** close **50% at +1R** and
+  **leave the stop where it is** (worst case afterwards is breakeven overall; a
+  stop moved to entry gets knocked out by normal 1-minute noise). The other half
+  runs to the target: the nearest opposing level, capped at 100 pips for 15m
+  levels and 200 pips for 1H levels.
 
 ## 7. When to trade
 
 - **Sessions:** London and New York. **No trading in the Asian session**
   (*2026u, 23:26*). Examples: 12:30 IST (London), 7:00–8:00 PM IST (New York).
-  **[CONFIRM exact hours, in Eastern time for Rutt]**
+- **DECIDED — new entries only in:** **07:00–11:00 London time** (2:00–6:00 AM
+  Eastern) and **08:00–11:30 New York time**. Defined by each city's clock so
+  daylight saving is handled automatically. **Everything closed by 4:30 PM New
+  York time**, before the 5 PM daily break when spreads widen and overnight fees apply.
 - **News:** avoid; "news trading is gambling" (*2026u, ~4200*).
   **Bot rule (proposed):** no new entries from 15 min before to 15 min after
   high-impact USD news.
@@ -106,6 +111,18 @@ play?" *2026u, 1:00:04*). Then one of:
   high for an automated system: five losses in a row (normal) costs ~23%.
 - **Bot rule (proposed): 0.5% per trade, max 2 trades open, stop trading for the
   day after 2 losses** (the course: "two stop-losses gone, then leave it", *2025, ~6870*).
+
+## Decisions (26 Dec 2026)
+
+| Question | Decision | Why |
+|---|---|---|
+| Entry trigger | 1-minute CHOCH alone | The course's main method; exactly codeable from the indicator |
+| Trading hours | London 07:00–11:00, New York 08:00–11:30 (local clocks); flat by 16:30 NY | Matches the course's session examples; avoids Asia and the daily rollover |
+| Profit-taking | 50% at +1R, stop unchanged, rest to target | The course's own method; scales with each trade's stop |
+| Which levels (v1) | **A+ only:** TJL 2, QML, ISS 4, D-CHOCH QML | The course's best-rated levels; TJL 1 needs "very trending", which has no definition |
+| D-CHOCH direction | The **new** CHOCH's direction | Course, *2026u, ~6008*: after a dual CHOCH the earlier levels "convert to the buying side" |
+| 4H / Daily zones | Not in v1 | Adds a second confirmation model (1H CHOCH); can be added once v1 is tested |
+| Direct entries | Off in v1 | Needs "already profitable today" and "not volatile", both judgement calls |
 
 ## 9. What a bot cannot copy
 
@@ -133,3 +150,50 @@ to Canadian clients, is CIRO-regulated and CIPF-covered, and trades Sunday 5 pm 
 Friday 5 pm New York time. **Still to confirm at sign-up:** that a Canadian
 practice account includes API (v20) access. Alternative: MetaTrader 5's Python
 API (Windows only, runs on Rutt's laptop).
+
+---
+
+## Stage 2 test plan — PRE-REGISTERED 26 Dec 2026, before any TOPG backtest was run
+
+Do not edit after results arrive. Corrections go below the original, dated.
+
+**Data:** XAUUSD, about 5 years, 1-minute bars (OANDA practice-API candles with
+real bid/ask if available; otherwise Dukascopy bid + modelled spread). 15m and 1H
+bars are built from the 1-minute data. Because every rule above came from the
+course rather than from fitting the data, **the whole period counts as a test**.
+
+**Exact mechanics (so the test has no room for interpretation):**
+1. *Levels:* the Python port of the indicator, run on 15m and on 1H bars. A level
+   exists from the close of the bar that created it. A+ kinds only.
+2. *Arm:* the first 1-minute bar whose range touches an active level's zone,
+   inside a trading window.
+3. *Expire* the setup on the first of: a 1-minute close beyond the zone's far edge;
+   120 minutes after arming; the trading window closing.
+4. *Trigger:* a 1-minute CHOCH (indicator logic on 1m bars) in the level's
+   direction while armed. Enter at the **next 1-minute open**.
+5. *Stop:* zone far edge ∓ 6 pips ($0.60). If entry-to-stop exceeds **25 pips
+   ($2.50)**, skip this trigger but stay armed (the course: wait deeper).
+6. *Target:* nearest opposing A+ level on the same timeframe (its near edge),
+   capped at 100 pips (15m) / 200 pips (1H). If the target is closer than +1R,
+   skip the trade.
+7. *Management:* 50% closed at +1R; stop unchanged; remainder to target, stop, or
+   16:30 New York, whichever comes first. Stop is checked before target within a
+   bar (conservative); gaps fill at the open.
+8. *News proxy:* no entries 08:15–08:45 New York time (the slot of most major US
+   releases: CPI, jobs, GDP, retail sales).
+9. *Risk:* 0.5% of equity per trade, max 2 open trades, no new trades after 2
+   losses in a day.
+10. *Costs:* real bid/ask where available, else a 3.5-pip ($0.35) spread, plus 1 pip
+    slippage on stop exits. Stress test at **double** costs.
+
+**PASS requires ALL of:**
+1. **At least 100 closed trades** (fewer → inconclusive, which counts as not passing).
+2. **Average result per trade > 0 with t > 2**, measured in R, at base costs.
+3. **Still positive at double costs.**
+4. **Positive in both halves** of the period (split at the middle date).
+5. **Maximum drawdown ≤ 15%** at 0.5% risk per trade.
+
+**Any miss → STOP.** No tuning of the rules to rescue a failed test; that is how a
+backtest ends up flattering itself. A pass moves to Stage 3 (demo account).
+Results are also reported by level type, timeframe and session, for information
+only — not as a way to pick the best slice after the fact.
