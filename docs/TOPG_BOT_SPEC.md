@@ -221,3 +221,41 @@ matching the indicator's `calc_bars_count=500`. Its zone list
 Jadu Tona indicator on TradingView (OANDA:XAUUSD, 5m): **zones match**. Also
 hand-traced on a constructed price path, and run on 100,000 synthetic candles
 with no invalid zones. Next: Stage 2, which needs ~5 years of 1-minute data.
+
+---
+
+## Stage 2 RESULT — 26 Dec 2026: **FAILED → stop (per the pre-registered rule)**
+
+Data: OANDA practice API, XAU_USD 1-minute **real bid/ask**, 01 Dec 2021 → 24 Dec
+2026 (1,790,751 candles; median spread $0.37). Run: `lab/topg/run_stage2.py`.
+Rules above were not edited.
+
+| Criterion | Result | |
+|---|---|---|
+| 1. ≥ 100 trades | **7 trades** | FAIL |
+| 2. Avg R > 0, t > 2 | −0.39 R/trade, t −1.07 | FAIL |
+| 3. Positive at 2× costs | −0.75 R/trade (6 trades) | FAIL |
+| 4. Positive in both halves | −0.39 R before Jun 2024 (7 trades); **no trades after** | FAIL |
+| 5. Max DD ≤ 15% | −2.1% | pass (trivially) |
+
+Funnel: 4,464 A+ zones → 1,843 first touched outside the trading windows →
+2,193 armed → 448 one-minute CHOCH triggers → **387 skipped because the stop would
+exceed 25 pips** → 54 blocked (hours/news/limits) → 7 trades.
+
+**Why so few trades (diagnosis from zone sizes, not from profit):** the course's
+stop limit is fixed in pips, but gold's moves grew ~7× over the period:
+
+| Year | Gold (median) | 1-min range | A+ zone height 15m / 1H | Zones whose stop could fit 25 pips |
+|---|---|---|---|---|
+| 2021–23 | ~$1,800–1,950 | $0.28–0.42 | $0.5–0.8 / $1.6–2.1 | 77–89% |
+| 2024 | $2,381 | $0.55 | $1.15 / $2.20 | 67% |
+| 2025 | $3,345 | $1.07 | $2.18 / $4.05 | 37% |
+| 2026 | $4,378 | $1.96 | $3.81 / $7.86 | 19% |
+
+And even where a zone is small, a 1-minute CHOCH confirms only after price has
+bounced away from the zone's far edge, so the stop from the entry is usually wider
+than the zone itself. **Taken literally — 1-minute confirmation, stop beyond the
+zone, 25-pip maximum — the rules almost never allow a trade on today's gold.** The
+instructor's live trades rely on judgement these rules cannot capture. Any change
+(e.g. a stop scaled to volatility, or placed beyond the 1-minute swing) is a **new
+strategy**, needing its own pre-registration — not a rescue of this one.
