@@ -742,7 +742,12 @@ but t<=0.62, also noise. VWAP, the one I flagged as most plausible, showed nothi
   per-zone 2R-vs-stop scoreboard after $0.35 spread with tick/cross marks, TJL1 void greyed not deleted,
   zone-tap + CHOCH alerts. Parsed OK with pynescript; user confirmed it compiles and loads.
 - Python preview of the scoreboard on recent 15m gold: ~28% win, -0.27R (A+ 30%, -0.19R).
-- Suggested next (not built): HTF zones on 1m chart, session shading, trade journal for manual trades.
+- Suggested next (not built): HTF zones on 1m chart, session shading.
+- TRADE JOURNAL built as a Claude Sheet: https://claude.ai/artifact/VK9Aj8ZsUh3LrPC7tCDcze
+  Journal tab (rows 2-257 pre-filled with Result R = (exit-entry)/(entry-stop) and planned R:R formulas;
+  dropdowns side/zone/session; checkboxes A+/1m CHOCH/followed plan; risk %), Scoreboard tab (trades, win
+  rate, avg R, break-even win rate, t, verdict at 30 trades; by discipline/zone/session; risk >1% count).
+  Tested with 3 hand-checked trades, then cleared.
 
 **2026-12-26 — TOPG BOT PROJECT: BUILT, TESTED, ENDED (both pre-registered versions FAILED).**
 - User wanted a bot trading the TOPG course method (Hindi course transcripts in uploads; RM's Jadu Tona
