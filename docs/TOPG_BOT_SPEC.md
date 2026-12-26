@@ -344,3 +344,27 @@ Scored on the same five criteria (drawdown with every trade at 0.5% risk, overla
 **Status: exploratory.** This data has now been looked at twice, so a good result
 could still be luck from trying several versions; it would justify **demo trading
 only**, never real money on the backtest alone.
+
+## Version 3 RESULT — 26 Dec 2026: **FAILED**
+
+`lab/topg/follow_signals.py`, 5 years of OANDA real bid/ask. 11,422 zones → 9,317 trades.
+
+| | Trades | Avg R/trade | Win rate | Max drawdown at 0.5% risk |
+|---|---|---|---|---|
+| Base costs | 9,317 | **−0.33** (t −9.9) | 25.2% | account wiped out |
+| Double costs | 8,611 | −0.55 | 19.1% | wiped out |
+| *Zero costs (diagnostic)* | 10,260 | **−0.03** (t −2.2) | **32.4%** | −87% |
+
+Every year, every timeframe and almost every zone type lost at real costs. (The
+drawdown shows past −100% because ISS 3 zones are often a few cents tall: a gap
+through such a tight stop loses many R at once.)
+
+**The key finding is the zero-cost line.** At 1:2, a coin flip wins 33.3%. The zones
+win 32.4% even before any cost — **no better than random entries.** Price bounces off
+an indicator zone about as often as it would off any price, so there is nothing for
+costs to eat into; spreads (~$0.37 against a median $2.19 risk, ≈ 0.17 R per trade)
+turn "no edge" into a steady loss. The best zone types at zero cost (QML +0.06 R,
+SBR +0.02 R) are within noise of zero.
+
+Conclusion across v1–v3: the indicator's zones have no measurable predictive value on
+gold 2021–26, whether filtered strictly (v1, v2) or taken in full (v3).
