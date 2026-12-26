@@ -733,6 +733,17 @@ but t<=0.62, also noise. VWAP, the one I flagged as most plausible, showed nothi
   indicator's next-open fills (slippage/timing); separate trades where they followed vs overrode the signal;
   a week is ~tens of trades -- report it as a sample, not a verdict.
 
+**2026-12-26 — TOPG v3 + JADU TONA v2.**
+- v3 "follow every zone at 1:2" (`lab/topg/follow_signals.py`, user overrode the end rule; exploratory):
+  9,317 trades, -0.33R, 25% win; ZERO-cost win rate 32.4% vs 33.3% random -> zones have no edge.
+- User's "losses" were on a DEMO account. Built `tradingview/rm_jadu_tona_v2.pine` (original untouched):
+  closed-candle structure, MTF via last closed HTF candle (lookahead_on + [1]) with one-shot alerts,
+  calc_bars_count 1500 (5000 exceeded user's TradingView plan time limit), min zone height 0.25 ATR,
+  per-zone 2R-vs-stop scoreboard after $0.35 spread with tick/cross marks, TJL1 void greyed not deleted,
+  zone-tap + CHOCH alerts. Parsed OK with pynescript; user confirmed it compiles and loads.
+- Python preview of the scoreboard on recent 15m gold: ~28% win, -0.27R (A+ 30%, -0.19R).
+- Suggested next (not built): HTF zones on 1m chart, session shading, trade journal for manual trades.
+
 **2026-12-26 — TOPG BOT PROJECT: BUILT, TESTED, ENDED (both pre-registered versions FAILED).**
 - User wanted a bot trading the TOPG course method (Hindi course transcripts in uploads; RM's Jadu Tona
   indicator saved as `tradingview/rm_jadu_tona.pine`). Full record: `docs/TOPG_BOT_SPEC.md`.
