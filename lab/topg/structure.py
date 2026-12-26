@@ -73,6 +73,11 @@ class Level:
     born: int = 0
     tf: str = ""
     end_reason: str = ""          # "tap" | "trim" | "deleted" | "promoted"
+    windows: list = field(default_factory=list)   # [[start_bar, end_bar|None], ...] when usable
+
+    def close_window(self, i: int) -> None:
+        if self.windows and self.windows[-1][1] is None:
+            self.windows[-1][1] = i
 
     @property
     def name(self) -> str:
@@ -147,7 +152,8 @@ class StructureEngine:
         top, bot = self.zone(src, is_high)
         lv = Level(left=src, right=born, top=top, bot=bot, txt=txt, kind=kind,
                    dir=level_dir(kind, is_high), side=side, active=True, deleted=False,
-                   stop_ready=ready, stop_ready_bar=born if ready else 0, born=born, tf=self.tf)
+                   stop_ready=ready, stop_ready_bar=born if ready else 0, born=born, tf=self.tf,
+                   windows=[[born, None]])
         self.levels.append(lv)
         self.all_levels.append(lv)
 
@@ -198,14 +204,14 @@ class StructureEngine:
                         lv.stop_ready = True
                         lv.stop_ready_bar = i
                     if lv.stop_ready and i > lv.stop_ready_bar and h >= lv.bot and l <= lv.top:
-                        lv.active = False; lv.right = i; lv.end_reason = "tap"
+                        lv.active = False; lv.right = i; lv.end_reason = "tap"; lv.close_window(i)
             elif i > lv.born and h >= lv.bot and l <= lv.top:
-                lv.active = False; lv.right = i; lv.end_reason = "tap"
+                lv.active = False; lv.right = i; lv.end_reason = "tap"; lv.close_window(i)
 
     def delete_latest_tjl1(self, left: int) -> None:
         for lv in reversed(self.levels):
             if not lv.deleted and lv.active and lv.kind == 1 and lv.left == left:
-                lv.deleted = True; lv.active = False; lv.end_reason = "deleted"
+                lv.deleted = True; lv.active = False; lv.end_reason = "deleted"; lv.close_window(i)
                 break
 
     def promote(self, qml_left, i: int, new_side: int) -> None:
@@ -225,7 +231,7 @@ class StructureEngine:
             src = self.levels[k]
             if 3 <= src.kind <= 7 and not src.deleted and src.born == src_born:
                 btxt = best_text(src.kind, src.dir)
-                src.deleted = True; src.active = False; src.end_reason = "promoted"
+                src.deleted = True; src.active = False; src.end_reason = "promoted"; src.close_window(i)
                 found = False
                 for best in reversed(self.levels):
                     if (best.kind == 8 and not best.deleted and best.left == src.left and best.top == src.top
@@ -233,22 +239,23 @@ class StructureEngine:
                         best.active = True; best.right = i; best.born = i
                         best.stop_ready = False; best.stop_ready_bar = 0
                         best.side = new_side
+                        best.windows.append([i, None])
                         found = True
                         break
                 if not found:
                     nb = Level(left=src.left, right=i, top=src.top, bot=src.bot, txt=btxt, kind=8,
-                               dir=src.dir, side=new_side, born=i, tf=self.tf)
+                               dir=src.dir, side=new_side, born=i, tf=self.tf, windows=[[i, None]])
                     self.levels.append(nb)
                     self.all_levels.append(nb)
 
-    def trim(self) -> None:
+    def trim(self, i: int) -> None:
         kept = 0
         for lv in reversed(self.levels):
             if lv.deleted:
                 continue
             kept += 1
             if kept > MAX_LIVE:
-                lv.deleted = True; lv.end_reason = lv.end_reason or "trim"
+                lv.deleted = True; lv.end_reason = lv.end_reason or "trim"; lv.close_window(i)
 
     # ----------------------------------------------------------------- one bar
     def step(self, i: int) -> None:
@@ -359,7 +366,7 @@ class StructureEngine:
                     self.runHigh = Snap(i, h[i]) if h[i] > h[i - 1] else Snap(i - 1, h[i - 1])
 
         self._iss(i, bullBaseShift, bearBaseShift, bullShift, bearShift)
-        self.trim()
+        self.trim(i)
         self.levels = [lv for lv in self.levels if not lv.deleted]
 
     # -------------------------------------------------------------- ISS machine

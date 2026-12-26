@@ -197,3 +197,15 @@ course rather than from fitting the data, **the whole period counts as a test**.
 backtest ends up flattering itself. A pass moves to Stage 3 (demo account).
 Results are also reported by level type, timeframe and session, for information
 only — not as a way to pick the best slice after the fact.
+
+**Clarifications, 26 Dec 2026 — added while building the backtester, before any
+result on real data existed** (mechanics only; no pass rule changed):
+- Rule 2: if a level's *first* touch happens outside the trading windows, the
+  level is spent and not traded (TradingView deactivates it on that touch).
+- Rule 6: a trigger whose target is closer than +1R is skipped but the setup
+  stays armed, the same as a too-wide stop (rule 5).
+- Rule 3: the 120-minute expiry counts clock minutes, not candles.
+- Expected risk, noted before seeing real data: in synthetic gold-like
+  volatility the 25-pip ($2.50) stop cap skipped every trigger, and most zones
+  were first touched outside the windows. The real test may therefore produce
+  fewer than 100 trades, which the plan already defines as inconclusive.
