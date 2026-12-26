@@ -2,7 +2,8 @@
 Stage 2 backtest of the TOPG bot rules (docs/TOPG_BOT_SPEC.md, pre-registered
 26 Dec 2026). Every numbered rule below is the spec's mechanics, in order.
 
-Input: XAUUSD 1-minute BID candles (UTC index). Ask = bid + spread.
+Input: XAUUSD 1-minute BID candles (UTC index), plus real ASK candles when available
+(OANDA); otherwise ask = bid + $0.35. Structure is computed on bid, as TradingView shows.
 
   1. Levels   - structure engine on 15m and 1H bars built from the 1m data; A+ only;
                 a level is usable from the CLOSE of the bar that made it until the
@@ -23,7 +24,8 @@ Input: XAUUSD 1-minute BID candles (UTC index). Ask = bid + spread.
                 Stop checked before targets inside a bar; gaps fill at the open.
   8. News     - no entries 08:15-08:45 New York.
   9. Risk     - 0.5% of equity per trade, max 2 open, no entries after 2 losses a day.
- 10. Costs    - spread $0.35, +$0.10 slippage on stop exits; --stress doubles both.
+ 10. Costs    - real bid/ask (or $0.35 spread), +$0.10 slippage on stop exits; --stress
+                widens the spread to twice its size and doubles slippage.
 
 Gold pips here follow the course's MT5 convention: 1 pip = $0.10.
 """
@@ -130,8 +132,16 @@ def session_masks(index: pd.DatetimeIndex):
     return np.asarray(in_lon | in_ny), np.asarray(news), np.asarray(flat), ny_day, sess
 
 
-def run(m1: pd.DataFrame, spread: float = 0.35, slip: float = 0.10, equity0: float = 10_000.0):
+def run(m1: pd.DataFrame, spread: float = 0.35, slip: float = 0.10, equity0: float = 10_000.0,
+        ask: pd.DataFrame | None = None, spread_mult: float = 1.0):
+    """m1 = BID candles. `ask` = matching ASK candles (real spread); without it, ask =
+    bid + `spread`. spread_mult=2 widens whichever spread is used to twice its size."""
     o, h, l, c = (m1[k].to_numpy(float) for k in ("open", "high", "low", "close"))
+    if ask is not None:
+        ao, ah, al = (ask[k].to_numpy(float) for k in ("open", "high", "low"))
+        ao, ah, al = o + (ao - o) * spread_mult, h + (ah - h) * spread_mult, l + (al - l) * spread_mult
+    else:
+        ao, ah, al = o + spread * spread_mult, h + spread * spread_mult, l + spread * spread_mult
     t = m1.index
     window, news, flat, ny_day, sess = session_masks(t)
     choch = {}
@@ -174,11 +184,10 @@ def run(m1: pd.DataFrame, spread: float = 0.35, slip: float = 0.10, equity0: flo
 
         # --- manage open trades on this bar (rule 7)
         for tr in list(open_trades):
-            bid_o, bid_h, bid_l = o[i], h[i], l[i]
-            if tr.side == 1:
-                ex_o, ex_h, ex_l = bid_o, bid_h, bid_l
-            else:
-                ex_o, ex_h, ex_l = bid_o + spread, bid_h + spread, bid_l + spread
+            if tr.side == 1:            # a long exits at the bid
+                ex_o, ex_h, ex_l = o[i], h[i], l[i]
+            else:                       # a short exits at the ask
+                ex_o, ex_h, ex_l = ao[i], ah[i], al[i]
             remaining = 0.5 if tr.half_done else 1.0
             if flat[i] and i > tr.entry_i:
                 tr.pnl += tr.side * (ex_o - tr.entry) * tr.units * remaining
@@ -238,7 +247,7 @@ def run(m1: pd.DataFrame, spread: float = 0.35, slip: float = 0.10, equity0: flo
                 can = (window[j] and not news[j] and len(open_trades) < MAX_OPEN
                        and losses_today < MAX_DAILY_LOSSES)
                 if can:
-                    entry = o[j] + spread if s.side == 1 else o[j]
+                    entry = ao[j] if s.side == 1 else o[j]     # buy at the ask, sell at the bid
                     stop = s.bot - STOP_PAD if s.side == 1 else s.top + STOP_PAD
                     dist = (entry - stop) * s.side
                     if not (0 < dist <= MAX_STOP):
@@ -295,8 +304,14 @@ if __name__ == "__main__":
     ap.add_argument("csv", help="1-minute bid OHLC CSV with a UTC datetime index")
     ap.add_argument("--stress", action="store_true", help="double spread and slippage")
     a = ap.parse_args()
-    m1 = pd.read_csv(a.csv, index_col=0, parse_dates=True)
-    m1.columns = [c.lower() for c in m1.columns]
-    spread, slip = (0.70, 0.20) if a.stress else (0.35, 0.10)
-    trades, curve, eq0 = run(m1[["open", "high", "low", "close"]], spread, slip)
+    raw = pd.read_csv(a.csv, index_col=0, parse_dates=True)
+    raw.index = raw.index.tz_localize(None) if raw.index.tz is not None else raw.index
+    if "bid_o" in raw.columns:      # OANDA file: real bid and ask
+        m1 = raw[["bid_o", "bid_h", "bid_l", "bid_c"]].set_axis(["open", "high", "low", "close"], axis=1)
+        ask = raw[["ask_o", "ask_h", "ask_l", "ask_c"]].set_axis(["open", "high", "low", "close"], axis=1)
+    else:
+        raw.columns = [c.lower() for c in raw.columns]
+        m1, ask = raw[["open", "high", "low", "close"]], None
+    mult, slip = (2.0, 0.20) if a.stress else (1.0, 0.10)
+    trades, curve, eq0 = run(m1, 0.35, slip, ask=ask, spread_mult=mult)
     report(trades, curve, eq0, "STRESS (2x costs)" if a.stress else "BASE costs")
