@@ -1,5 +1,5 @@
 //@version=6
-indicator("RM'S JADU TONA v2", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=500, calc_bars_count=5000)
+indicator("RM'S JADU TONA v2", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=500, calc_bars_count=1500)
 
 // ==================================================================
 // v2 CHANGES (vs the original RM'S JADU TONA)
@@ -7,8 +7,9 @@ indicator("RM'S JADU TONA v2", overlay=true, max_lines_count=500, max_labels_cou
 //     longer appear mid-candle and vanish at the close (input "Closed candles only").
 //  2. Higher-timeframe dashboard and M15/H1/H4 alerts read the last CLOSED
 //     higher-timeframe candle, and each alert fires once, not on every bar.
-//  3. 5,000 bars of history instead of 500, so zones stop depending on where the
-//     loaded history happens to start.
+//  3. 1,500 bars of history instead of 500, so zones depend less on where the
+//     loaded history happens to start. If TradingView says the script exceeded
+//     your plan's time limit, lower calc_bars_count on line 2 (1000, or 500).
 //  4. Zones thinner than a fraction of ATR are widened (input "Min zone height").
 //  5. Tapped zones are scored: did price reach 2R before the stop? Results are
 //     marked on the chart (tick / cross) and totalled in a scoreboard, after spread.
