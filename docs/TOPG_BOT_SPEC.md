@@ -259,3 +259,32 @@ zone, 25-pip maximum — the rules almost never allow a trade on today's gold.**
 instructor's live trades rely on judgement these rules cannot capture. Any change
 (e.g. a stop scaled to volatility, or placed beyond the 1-minute swing) is a **new
 strategy**, needing its own pre-registration — not a rescue of this one.
+
+---
+
+## Version 2 ("looser") — PRE-REGISTERED 26 Dec 2026, before any v2 code or result
+
+Rutt chose to test one looser version after v1 failed. **Exactly two changes**
+from v1; everything else (levels, arming, 1-minute CHOCH trigger, expiry, sessions,
+news, management, risk, costs, pass criteria) is identical.
+
+1. **Stop placement — beyond the 1-minute swing, not the whole zone.** For a buy,
+   the stop goes below the lowest 1-minute low from arming to the CHOCH candle
+   (inclusive), minus the pad; for a sell, above the highest high plus the pad.
+   *Why:* the course's own example, "1-minute CHOCH in this zone, only a 20-pip
+   stop" (*2025, ~6085*), is only possible with a stop on the 1-minute structure.
+2. **Course pip amounts scale with gold's volatility.** Every pip number in the
+   rules (6-pip pad, 25-pip stop cap, 100/200-pip target caps) is multiplied by
+   `f = max(1, ATR / $1.00)`, where ATR is the 14-candle average true range of
+   1-minute bid candles at the trigger. *Why:* the course was taught in 2025–26,
+   when gold's typical 1-minute range was about $1 (2025 median: $1.07), so its pip
+   numbers assume that; they are never made *tighter* than the course's own.
+   `$1.00` is a round anchor from that year, not a fitted value.
+
+**Pass criteria:** the same five as v1, at base and double costs.
+
+**What a pass would and would not mean:** the 2021–26 data has already been looked
+at (v1's funnel and its 7 trades), so this backtest cannot be fully independent.
+A pass authorises only **Stage 3 on the OANDA demo account (6–8 weeks, ≥ 30
+trades)**, which becomes the real test. **A fail ends the TOPG bot project** — no
+version 3 on this data.
