@@ -152,8 +152,24 @@ def run(m1: pd.DataFrame, spread: float = 0.35, slip: float = 0.10, equity0: flo
     setups = build_setups(m1)
     setups.sort(key=lambda s: s.avail_from)
     by_tf = {"15min": [s for s in setups if s.tf == "15min"], "60min": [s for s in setups if s.tf == "60min"]}
-    ptr = 0
-    live: list[Setup] = []        # usable, not yet touched
+
+    # Rule 2, vectorised: each setup's FIRST touch while usable, found by array
+    # search (chunked so long-untouched zones stay cheap). Same result as checking
+    # every waiting zone on every bar, at a fraction of the cost.
+    tv = t.values
+    touches: dict[int, list[Setup]] = {}
+    CH = 20_000
+    for s_ in setups:
+        a0 = int(np.searchsorted(tv, np.datetime64(s_.avail_from), "left"))
+        a1 = int(np.searchsorted(tv, np.datetime64(s_.avail_to), "left")) if s_.avail_to is not None else len(t)
+        k = a0
+        while k < a1:
+            e = min(k + CH, a1)
+            hit = (h[k:e] >= s_.bot) & (l[k:e] <= s_.top)
+            if hit.any():
+                touches.setdefault(k + int(hit.argmax()), []).append(s_)
+                break
+            k = e
     armed: list[Setup] = []
     open_trades: list[Trade] = []
     trades: list[Trade] = []
@@ -213,26 +229,15 @@ def run(m1: pd.DataFrame, spread: float = 0.35, slip: float = 0.10, equity0: flo
                 if tr.pnl < 0:
                     losses_today += 1
 
-        # --- new levels become usable
-        while ptr < len(setups) and setups[ptr].avail_from <= ts:
-            live.append(setups[ptr]); ptr += 1
-
         # --- rule 2: first touch arms (or spends) a level
-        still = []
-        for s in live:
-            if s.avail_to is not None and ts >= s.avail_to:
-                continue
-            if h[i] >= s.bot and l[i] <= s.top:
-                if window[i]:
-                    s.armed_at = i
-                    armed.append(s)
-                    funnel["armed"] += 1
-                else:
-                    s.done = True          # first touch outside the windows: spent
-                    funnel["first touch outside hours"] += 1
+        for s in touches.get(i, ()):
+            if window[i]:
+                s.armed_at = i
+                armed.append(s)
+                funnel["armed"] += 1
             else:
-                still.append(s)
-        live = still
+                s.done = True              # first touch outside the windows: spent
+                funnel["first touch outside hours"] += 1
 
         # --- rules 3-6, 8, 9: triggers on armed setups
         still = []
