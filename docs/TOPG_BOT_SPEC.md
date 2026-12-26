@@ -318,3 +318,29 @@ the 1-minute-swing stop exceeded the volatility-scaled cap.
 
 Per the pre-registered rule, there is no version 3 on this data. The Python engine,
 backtester and OANDA data remain for testing any *new* idea the same way.
+
+---
+
+## Version 3 ("follow every signal") — EXPLORATORY, recorded 26 Dec 2026 before running
+
+After v2 failed, Rutt chose to override the stop rule above and test the plainest
+possible version: *"whenever he says buy, we buy; whenever he says sell, we sell;
+risk:reward 1:2."* Rules, fixed before any v3 result:
+
+1. **Signals:** every zone the indicator draws on the 15m and 1H charts with a BUY or
+   SELL label — all kinds (TJL1, TJL2, QML, SBR/RBS, DT/DB, ISS, dual-CHOCH), not only A+.
+2. **Entry:** a limit order at the zone's near edge while the zone is live — buy at the
+   top of a BUY zone (filled at the ask), sell at the bottom of a SELL zone (at the bid);
+   a gap through the edge fills at the open. Each zone trades at most once.
+3. **Stop:** beyond the zone's far edge + 6 pips ($0.60). **Target:** 2 × the risk.
+4. **Nothing else:** no sessions, news filter, 1-minute CHOCH, stop cap, expiry, limit
+   on open trades or daily losses. Trades stay open until stop or target.
+5. If the stop and target are both inside one candle, it counts as a stop (conservative);
+   the target is not checked on the entry candle.
+6. Costs: real bid/ask, +$0.10 slippage on stops; stress = spread ×2, slippage ×2.
+   Breakeven win rate at 1:2 is 33.3% before costs.
+
+Scored on the same five criteria (drawdown with every trade at 0.5% risk, overlaps allowed).
+**Status: exploratory.** This data has now been looked at twice, so a good result
+could still be luck from trying several versions; it would justify **demo trading
+only**, never real money on the backtest alone.
