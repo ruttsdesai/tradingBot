@@ -31,16 +31,17 @@ def tstat(x):
     return st.mean(x) / (st.stdev(x) / math.sqrt(len(x))) if len(x) > 2 and st.stdev(x) > 0 else float("nan")
 
 
-def main(path):
+def main(path, version=1):
     bid, ask = load(path)
+    print(f"RULES: version {version}")
     print(f"Data: {len(bid):,} one-minute candles, {bid.index[0]:%d %b %Y} -> {bid.index[-1]:%d %b %Y}")
     sp = (ask["close"] - bid["close"])
     print(f"Real spread: median ${sp.median():.2f}, 90th pct ${sp.quantile(.9):.2f}")
 
-    base, curve, eq0 = bt.run(bid, slip=0.10, ask=ask, spread_mult=1.0)
+    base, curve, eq0 = bt.run(bid, slip=0.10, ask=ask, spread_mult=1.0, version=version)
     funnel_base = dict(bt.run.funnel)
     bt.report(base, curve, eq0, "BASE costs (real bid/ask, +$0.10 stop slippage)")
-    stress, curve_s, _ = bt.run(bid, slip=0.20, ask=ask, spread_mult=2.0)
+    stress, curve_s, _ = bt.run(bid, slip=0.20, ask=ask, spread_mult=2.0, version=version)
     bt.report(stress, curve_s, eq0, "STRESS (spread x2, slippage x2)")
 
     rb = [t.r for t in base if t.exit_i is not None]
@@ -73,5 +74,10 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else
-         os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "gold_cache", "oanda_xauusd_m1.csv"))
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("csv", nargs="?", default=os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                           "..", "..", "data", "gold_cache", "oanda_xauusd_m1.csv"))
+    ap.add_argument("--version", type=int, default=1, choices=(1, 2))
+    a = ap.parse_args()
+    main(a.csv, a.version)

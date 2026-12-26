@@ -132,8 +132,22 @@ def session_masks(index: pd.DatetimeIndex):
     return np.asarray(in_lon | in_ny), np.asarray(news), np.asarray(flat), ny_day, sess
 
 
+def atr_1m(h, l, c, n=14):
+    """Wilder ATR of 1-minute candles (as ta.atr)."""
+    pc = np.r_[c[0], c[:-1]]
+    tr = np.maximum(h - l, np.maximum(np.abs(h - pc), np.abs(l - pc)))
+    out = np.empty_like(tr)
+    out[:n] = np.nan
+    out[n - 1] = tr[:n].mean()
+    for k in range(n, len(tr)):
+        out[k] = out[k - 1] + (tr[k] - out[k - 1]) / n
+    return out
+
+
 def run(m1: pd.DataFrame, spread: float = 0.35, slip: float = 0.10, equity0: float = 10_000.0,
-        ask: pd.DataFrame | None = None, spread_mult: float = 1.0):
+        ask: pd.DataFrame | None = None, spread_mult: float = 1.0, version: int = 1):
+    """version 1 = rules as pre-registered first; version 2 = the two pre-registered
+    changes (stop beyond the 1-minute swing; course pips scaled by f = max(1, ATR/$1))."""
     """m1 = BID candles. `ask` = matching ASK candles (real spread); without it, ask =
     bid + `spread`. spread_mult=2 widens whichever spread is used to twice its size."""
     o, h, l, c = (m1[k].to_numpy(float) for k in ("open", "high", "low", "close"))
@@ -144,6 +158,7 @@ def run(m1: pd.DataFrame, spread: float = 0.35, slip: float = 0.10, equity0: flo
         ao, ah, al = o + spread * spread_mult, h + spread * spread_mult, l + spread * spread_mult
     t = m1.index
     window, news, flat, ny_day, sess = session_masks(t)
+    atr = atr_1m(h, l, c) if version == 2 else None
     choch = {}
     for ev in engine_on(m1, "1min").events:
         if ev.kind == "CHOCH":
@@ -182,7 +197,7 @@ def run(m1: pd.DataFrame, spread: float = 0.35, slip: float = 0.10, equity0: flo
     def usable(s: Setup, ts) -> bool:
         return s.avail_from <= ts and (s.avail_to is None or ts < s.avail_to)
 
-    def opposing_target(tf, side, entry, ts):
+    def opposing_target(tf, side, entry, ts, f=1.0):
         best = None
         for s in by_tf[tf]:
             if s.side == -side and usable(s, ts) and not s.done:
@@ -190,7 +205,7 @@ def run(m1: pd.DataFrame, spread: float = 0.35, slip: float = 0.10, equity0: flo
                 if (side == 1 and edge > entry) or (side == -1 and edge < entry):
                     d = abs(edge - entry)
                     best = d if best is None or d < best else best
-        cap = CAP[tf]
+        cap = CAP[tf] * f
         return entry + side * (min(best, cap) if best is not None else cap)
 
     for i in range(len(t)):
@@ -253,12 +268,21 @@ def run(m1: pd.DataFrame, spread: float = 0.35, slip: float = 0.10, equity0: flo
                        and losses_today < MAX_DAILY_LOSSES)
                 if can:
                     entry = ao[j] if s.side == 1 else o[j]     # buy at the ask, sell at the bid
-                    stop = s.bot - STOP_PAD if s.side == 1 else s.top + STOP_PAD
+                    if version == 2:
+                        f = max(1.0, atr[i] / 1.00) if not np.isnan(atr[i]) else 1.0
+                        pad, max_stop = STOP_PAD * f, MAX_STOP * f
+                        if s.side == 1:
+                            stop = l[s.armed_at:i + 1].min() - pad     # below the 1m swing
+                        else:
+                            stop = h[s.armed_at:i + 1].max() + pad     # above the 1m swing
+                    else:
+                        f, max_stop = 1.0, MAX_STOP
+                        stop = s.bot - STOP_PAD if s.side == 1 else s.top + STOP_PAD
                     dist = (entry - stop) * s.side
-                    if not (0 < dist <= MAX_STOP):
-                        funnel["skip: stop > 25 pips"] += 1
-                    if 0 < dist <= MAX_STOP:
-                        target = opposing_target(s.tf, s.side, entry, t[j])
+                    if not (0 < dist <= max_stop):
+                        funnel["skip: stop > cap"] += 1
+                    if 0 < dist <= max_stop:
+                        target = opposing_target(s.tf, s.side, entry, t[j], f)
                         if abs(target - entry) < dist:
                             funnel["skip: target < 1R"] += 1
                         if abs(target - entry) >= dist:
