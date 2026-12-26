@@ -288,3 +288,33 @@ at (v1's funnel and its 7 trades), so this backtest cannot be fully independent.
 A pass authorises only **Stage 3 on the OANDA demo account (6–8 weeks, ≥ 30
 trades)**, which becomes the real test. **A fail ends the TOPG bot project** — no
 version 3 on this data.
+
+## Version 2 RESULT — 26 Dec 2026: **FAILED → the TOPG bot project ends here**
+
+Same data and runner (`run_stage2.py --version 2`), rules exactly as pre-registered.
+
+| Criterion | v1 | **v2** | |
+|---|---|---|---|
+| 1. ≥ 100 trades | 7 | **16** | FAIL |
+| 2. Avg R > 0, t > 2 | −0.39 R, t −1.07 | **−0.60 R, t −2.84** | FAIL |
+| 3. Positive at 2× costs | −0.75 R | **−0.65 R** | FAIL |
+| 4. Both halves positive | −0.39 / none | **−0.57 / −1.04 (1 trade)** | FAIL |
+| 5. Max DD ≤ 15% | −2.1% | −4.7% | pass |
+
+v2 exits: 11 full stops, 4 stopped after banking half at +1R (≈ breakeven), 1 target.
+Win rate 6%. Funnel: 445 one-minute CHOCH triggers, **375 still skipped** because even
+the 1-minute-swing stop exceeded the volatility-scaled cap.
+
+**Conclusion.** Two independent problems, now both visible:
+1. **The setup the course describes rarely exists on gold.** A 1-minute CHOCH by
+   definition travels well past the low it started from, so a stop beyond that swing
+   is usually several ATR away — far more than the course's "20–25 pips", even
+   scaled for volatility. The instructor's tight-stop entries are the exception, and
+   picking those out is the judgement a rule cannot copy.
+2. **When the rules do allow a trade, it mostly loses**: 15 of 16 v2 trades were
+   stopped out (11 at a full loss), and v2's per-trade result is negative with
+   t −2.84. Combined with v1, 23 mechanical TOPG trades in five years, net clearly
+   negative.
+
+Per the pre-registered rule, there is no version 3 on this data. The Python engine,
+backtester and OANDA data remain for testing any *new* idea the same way.

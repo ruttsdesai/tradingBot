@@ -733,6 +733,20 @@ but t<=0.62, also noise. VWAP, the one I flagged as most plausible, showed nothi
   indicator's next-open fills (slippage/timing); separate trades where they followed vs overrode the signal;
   a week is ~tens of trades -- report it as a sample, not a verdict.
 
+**2026-12-26 — TOPG BOT PROJECT: BUILT, TESTED, ENDED (both pre-registered versions FAILED).**
+- User wanted a bot trading the TOPG course method (Hindi course transcripts in uploads; RM's Jadu Tona
+  indicator saved as `tradingview/rm_jadu_tona.pine`). Full record: `docs/TOPG_BOT_SPEC.md`.
+- Built: `lab/topg/structure.py` (line-for-line Python port of the indicator; Stage 1 PASSED — user confirmed
+  zones match TradingView), `lab/topg/backtest.py` + `run_stage2.py` (pre-registered rules, real bid/ask),
+  `lab/topg/oanda_data.py` (OANDA practice API; 1.79M XAU_USD 1-min candles Dec 2021-Dec 2026 in
+  data/gold_cache/, git-ignored).
+- v1 (literal course rules): 7 trades in 5 years, -0.39R. v2 (stop beyond 1m swing + pips scaled by ATR/$1):
+  16 trades, -0.60R, t -2.84, 6% win. Both FAIL; no v3 on this data (pre-registered).
+- Cause: course's 20-25 pip stops rarely fit a 1-minute CHOCH entry on gold; when they do, trades mostly lose.
+- Environment: personal "tradingBot" cloud env (allows api-fxpractice/stream-fxpractice.oanda.com, Dukascopy);
+  OANDA DEMO token saved as a network secret (never in code). User pasted that token in chat once -> advised
+  to revoke and regenerate. User's live OANDA account exists; keep its key OUT of this project.
+
 **Security note:** user has repeatedly pasted Dhan JWT access tokens into chat. They expire in 24h;
 always tell them to regenerate rather than reuse, tokens go only in git-ignored `.env`, never commit
 `.env`. Paper mode needs no credentials at all.
